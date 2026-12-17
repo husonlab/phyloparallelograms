@@ -133,10 +133,13 @@ trees whose *Show* box is checked. Its toolbar contains:
     - *Min Percent* spinner - minimum percentage of trees that must use an edge for it to qualify as a transfer acceptor
     edge.
 - **Color scheme** - drop-down menu of color schemes used to color the trees in the parallelogram.
-- **Zoom In Vertically** - zoom the view in vertically by one step.
-- **Zoom Out Vertically** - zoom the view out vertically by one step.
-- **Zoom In Horizontally** - zoom the view in horizontally by one step.
-- **Zoom Out Horizontally** - zoom the view out horizontally by one step.
+- **Zoom** - opens a menu for scaling the view:
+    - *Zoom To Fit* - reset the view so that the drawing fits the panel.
+    - *Expand Vertically* / *Contract Vertically* - zoom the view in or out vertically by one step.
+    - *Expand Horizontally* / *Contract Horizontally* - zoom the view in or out horizontally by one step.
+
+  The four expand and contract items do not close the menu, so that one can be pressed several times in a row. The
+  menu then closes about three seconds after the last press, or as soon as the mouse leaves it.
 
 Further to the right in the same toolbar:
 
