@@ -50,6 +50,7 @@ public class AlgorithmsService extends AService<Boolean> {
 			var progress = getProgressListener();
 
 			var networks = new ArrayList<PhyloTree>();
+			var warnings = new ArrayList<String>();
 			if (runPhyloFusion && document.hasTreesProperty().get()) {
 				progress.setTasks("Running", "PhyloParallelograms");
 				final List<PhyloTree> trees;
@@ -116,7 +117,9 @@ public class AlgorithmsService extends AService<Boolean> {
 					}
 				}
 				for (var network : networks) {
-					BruteForceTreeTracer.apply(document.getTaxaBlock(), network, document.getTreeRecords(), document.getApplicableConfidenceThreshold(), document.getConcordanceThreshold(), progress);
+					var report = BruteForceTreeTracer.apply(document.getTaxaBlock(), network, document.getTreeRecords(), document.getApplicableConfidenceThreshold(), document.getConcordanceThreshold(), progress);
+					if (report.getMessage() != null)
+						warnings.add(report.getMessage());
 				}
 			}
 			Platform.runLater(() -> {
@@ -125,6 +128,10 @@ public class AlgorithmsService extends AService<Boolean> {
 					document.addNetworks(networks);
 				} catch (IOException e) {
 					WindowNotifications.showError(mainWindow.getController().getCenterPane(), e.getMessage());
+				}
+				// a tree that is ticked under Show and is not drawn: say which, and why
+				for (var warning : warnings) {
+					WindowNotifications.showWarning(mainWindow.getController().getCenterPane(), warning);
 				}
 			});
 			return true;

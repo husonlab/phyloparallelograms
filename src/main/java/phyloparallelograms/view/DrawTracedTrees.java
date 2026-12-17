@@ -27,6 +27,7 @@ import jloda.fx.util.ColorSchemeManager;
 import jloda.graph.Edge;
 import jloda.phylo.PhyloTree;
 import jloda.util.BitSetUtils;
+import phyloparallelograms.trace.BruteForceTreeTracer;
 import phyloparallelograms.trace.TreeTrace;
 import phyloparallelograms.utils.HoverShadow;
 import phyloparallelograms.window.TreeRecord;
@@ -58,7 +59,9 @@ public class DrawTracedTrees {
 				treeGroupMap.put(treeId, treeGroup);
 				group.getChildren().add(treeGroup);
 
-				var legendItem = legend.add(treeId, treeRecord, color);
+				// a shown tree that was searched for in the network and not found is listed, and marked as not drawn
+				var untraced = BruteForceTreeTracer.getUntraced(network, treeId);
+				var legendItem = legend.add(treeId, treeRecord, color, untraced != null ? untraced.getNote() : null, untraced != null ? untraced.getExplanation() : null);
 				addHoverEffect(color, legendItem, treeGroup);
 			}
 		}

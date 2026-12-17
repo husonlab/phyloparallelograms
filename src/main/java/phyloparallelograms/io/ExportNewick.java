@@ -22,7 +22,7 @@ package phyloparallelograms.io;
 
 import javafx.stage.FileChooser;
 import jloda.fx.util.ProgramProperties;
-import jloda.fx.window.NotificationManager;
+import jloda.fx.windownotifications.WindowNotifications;
 import jloda.phylo.CommentData;
 import jloda.phylo.NewickIO;
 import jloda.phylo.PhyloTree;
@@ -56,7 +56,7 @@ public class ExportNewick {
 				w.write(apply(mainWindow.getDocument().getNetwork()));
 				ProgramProperties.put("NewickExport", file.getPath());
 			} catch (IOException ex) {
-				NotificationManager.showError("Export failed: " + ex);
+				WindowNotifications.showError(mainWindow.getController().getCenterPane(), "Export failed: " + ex);
 			}
 		}
 	}

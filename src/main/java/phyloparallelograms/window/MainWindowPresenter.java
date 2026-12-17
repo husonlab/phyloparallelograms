@@ -24,7 +24,6 @@ import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
 import javafx.application.Platform;
-import jloda.fx.window.NotificationManager;
 import jloda.fx.qr.QRViewUtils;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleLongProperty;
@@ -57,6 +56,8 @@ import jloda.fx.window.SplashScreen;
 import jloda.fx.window.WindowGeometry;
 import jloda.fx.windownotifications.WindowNotifications;
 import jloda.phylo.algorithms.RootedNetworkProperties;
+import jloda.util.Basic;
+import jloda.util.CanceledException;
 import jloda.util.FileUtils;
 import jloda.util.NumberUtils;
 import jloda.util.StringUtils;
@@ -207,6 +208,13 @@ public class MainWindowPresenter {
 		final var serviceRunning = new SimpleBooleanProperty(false);
 		rerootService = new RerootService(controller.getBottomFlowPane());
 		SetupReroot.apply(window, rerootService, serviceRunning);
+
+		// a computation that fails says so in the window. Without this nothing is shown, because the default
+		// handler of AService reports to jloda's notification manager, which this program switches off
+		for (var service : List.of(algorithmsService, removeTaxaService, rerootService)) {
+			service.setOnFailed(e -> reportFailure(service.getException()));
+		}
+		networkView.setOnFailed(this::reportFailure);
 
 		serviceRunning.bind(algorithmsService.runningProperty().or(rerootService.runningProperty()).or(networkView.runningProperty()).or(removeTaxaService.runningProperty()));
 
@@ -733,7 +741,7 @@ public class MainWindowPresenter {
 			var showQRCode = controller.getShowQRCodeCheckMenuItem();
 			showQRCode.selectedProperty().addListener((v, o, n) -> {
 				if (n && NetworkQR.apply(document.getNetwork()) == null) {
-					NotificationManager.showWarning("The network is too large to be shown as a QR code");
+					WindowNotifications.showWarning(controller.getCenterPane(), "The network is too large to be shown as a QR code");
 					Platform.runLater(() -> showQRCode.setSelected(false));
 				}
 			});
@@ -978,6 +986,19 @@ public class MainWindowPresenter {
 			window.dirtyProperty().set(true);
 		});
 		algorithmsService.restart();
+	}
+
+	/**
+	 * shows in the window that a computation has failed, and why
+	 *
+	 * @param exception what the computation threw; nothing is shown if the user canceled it
+	 */
+	private void reportFailure(Throwable exception) {
+		if (!(exception instanceof CanceledException)) {
+			Basic.caught(exception);
+			var reason = (exception instanceof OutOfMemoryError ? "out of memory" : exception.getMessage() != null ? exception.getMessage() : exception.getClass().getSimpleName());
+			WindowNotifications.showError(controller.getCenterPane(), "Computation failed: " + reason);
+		}
 	}
 
 	public void runUpdateNetworkDrawing() {

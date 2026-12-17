@@ -87,7 +87,14 @@ public class Legend {
 		vbox.getChildren().clear();
 	}
 
-	public LegendItem add(Integer treeId, TreeRecord record, Color color) {
+	/**
+	 * adds a tree to the legend
+	 *
+	 * @param note        a few words to show in parentheses after the name of the tree, such as why the tree is not
+	 *                    drawn, or null
+	 * @param explanation a tooltip that explains the note, or null
+	 */
+	public LegendItem add(Integer treeId, TreeRecord record, Color color, String note, String explanation) {
 		if (vbox.getChildren().isEmpty())
 			vbox.getChildren().add(new Label("Trees"));
 
@@ -96,6 +103,12 @@ public class Legend {
 		label.setUserData(treeId);
 		if (record == null) {
 			label.setText(("[ %s ]").formatted(label.getText()));
+		}
+		if (note != null) {
+			label.setText("%s (%s)".formatted(label.getText(), note));
+			label.setOpacity(0.6);
+			if (explanation != null)
+				label.setTooltip(new Tooltip(explanation));
 		}
 
 		var patch = new Rectangle(14, 2);

@@ -47,7 +47,7 @@ public class FilterTrees {
 			var blocks = setupBlocks(taxaBlock, trees);
 			var workingTrees = new TreesBlock();
 			var algorithm = new TreesConcordanceFilter();
-			algorithm.setOptionMinConcordance(minConfidence);
+			algorithm.setOptionMinConcordance(minConcordance);
 			algorithm.compute(progress, blocks.taxaBlock(), blocks.treesBlock(), workingTrees);
 			trees = workingTrees.getTrees();
 		}

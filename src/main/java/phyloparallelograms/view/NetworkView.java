@@ -58,6 +58,7 @@ import splitstree6.layout.tree.TreeDiagramType;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class NetworkView extends Group {
@@ -89,7 +90,7 @@ public class NetworkView extends Group {
 	@Option(description = "Show the outline around traced trees")
 	private final BooleanProperty optionShowOutline = new SimpleBooleanProperty(this, "optionShowOutline", false);
 
-	@Option(description = "Percentage of trees required to the be a transfer-acceptor edge", min = 50, max = 100)
+	@Option(description = "Percentage of trees required to be a transfer-acceptor edge", min = 50, max = 100)
 	private final DoubleProperty optionAcceptorPercentage = new SimpleDoubleProperty(this, "optionAcceptorPercentage", 75);
 
 	@Option(description = "Show reticulate edges as transfer edges", aliases = "use_transfer")
@@ -365,6 +366,15 @@ public class NetworkView extends Group {
 
 	public ReadOnlyBooleanProperty runningProperty() {
 		return service.runningProperty();
+	}
+
+	/**
+	 * sets what is to happen when the layout of the network fails
+	 *
+	 * @param handler is given the exception
+	 */
+	public void setOnFailed(Consumer<Throwable> handler) {
+		service.setOnFailed(e -> handler.accept(service.getException()));
 	}
 
 	public BooleanProperty optionRectangularEdgesProperty() {
