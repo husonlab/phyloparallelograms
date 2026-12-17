@@ -74,9 +74,9 @@
                                                                 <Tooltip text="Select all or none trees" />
                                                             </tooltip>
                                                         </Button>
-                                                        <Button fx:id="runLayoutButton" mnemonicParsing="false" text="Run Layout">
+                                                        <Button fx:id="runLayoutButton" mnemonicParsing="false" text="Scaffold">
                                                             <tooltip>
-                                                                <Tooltip text="Run the PhyloFusion algorithm" />
+                                                                <Tooltip text="Compute the scaffold: the network of the trees ticked under Scaffold, by the PhyloFusion algorithm" />
                                                             </tooltip>
                                                         </Button>
                                                         <Button fx:id="showButton" mnemonicParsing="false" text="Show" />
@@ -89,7 +89,7 @@
                                                 <TableView fx:id="treeTable" editable="true" VBox.vgrow="ALWAYS">
                                                     <columns>
                                                         <TableColumn fx:id="treeColumn" maxWidth="400.0" minWidth="70.0" prefWidth="-1.0" text="Tree" />
-                                                        <TableColumn fx:id="layoutColumn" maxWidth="70.0" minWidth="70.0" prefWidth="70.0" text="Layout" />
+                                                        <TableColumn fx:id="layoutColumn" maxWidth="85.0" minWidth="85.0" prefWidth="85.0" text="Scaffold" />
                                                         <TableColumn fx:id="showColumn" maxWidth="70.0" minWidth="70.0" prefWidth="70.0" text="Show" />
                                                     </columns>
                                                 </TableView>
@@ -296,26 +296,11 @@
                                                                             </items>
                                                                         </MenuButton>
                                                                         <ComboBox fx:id="colorSchemeCBox" prefWidth="150.0" />
-                                                                        <Button fx:id="zoomInVerticallyButton" mnemonicParsing="false" text="Zoom In">
+                                                                        <MenuButton fx:id="zoomMenuButton" mnemonicParsing="false" text="Zoom">
                                                                             <tooltip>
-                                                                                <Tooltip text="Expand vertically" />
+                                                                                <Tooltip text="Zoom to fit, or expand or contract vertically or horizontally" />
                                                                             </tooltip>
-                                                                        </Button>
-                                                                        <Button fx:id="zoomOutVerticallyButton" layoutX="221.0" layoutY="10.0" mnemonicParsing="false" text="Zoom Out">
-                                                                            <tooltip>
-                                                                                <Tooltip text="Contract vertically" />
-                                                                            </tooltip>
-                                                                        </Button>
-                                                                        <Button fx:id="zoomInHorizontallyButton" mnemonicParsing="false" text="Zoom In H">
-                                                                            <tooltip>
-                                                                                <Tooltip text="Expand horizontally" />
-                                                                            </tooltip>
-                                                                        </Button>
-                                                                        <Button fx:id="zoomOutHorizontallyButton" layoutX="221.0" layoutY="10.0" mnemonicParsing="false" text="Zoom Out H">
-                                                                            <tooltip>
-                                                                                <Tooltip text="Contract horizontally" />
-                                                                            </tooltip>
-                                                                        </Button>
+                                                                        </MenuButton>
                                                             </items>
                                                         </ToolBar>
                                                         <Separator prefWidth="200.0" />
@@ -460,7 +445,7 @@
                                     <items>
                                         <MenuItem fx:id="useAllMenuItem" mnemonicParsing="false" text="Use All Trees" />
                                         <MenuItem fx:id="useNoneMenuItem" mnemonicParsing="false" text="Use None Trees" />
-                                        <MenuItem fx:id="runMenuItem" mnemonicParsing="false" text="Run PhyloFusion Layout">
+                                        <MenuItem fx:id="runMenuItem" mnemonicParsing="false" text="Compute Scaffold">
                                             <accelerator>
                                                 <KeyCodeCombination alt="UP" code="R" control="UP" meta="UP" shift="UP" shortcut="DOWN" />
                                             </accelerator>

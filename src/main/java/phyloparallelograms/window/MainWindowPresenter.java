@@ -73,6 +73,7 @@ import phyloparallelograms.trace.TreeTrace;
 import phyloparallelograms.utils.SplitPaneSupport;
 import phyloparallelograms.view.Legend;
 import phyloparallelograms.view.NetworkView;
+import phyloparallelograms.view.NetworkViewService;
 import phyloparallelograms.view.ScaleDrawing;
 import phyloparallelograms.view.SetupRubberBandSelection;
 import splitstree6.algorithms.trees.trees2trees.PhyloFusion;
@@ -247,6 +248,8 @@ public class MainWindowPresenter {
 		networkView.optionShowTransferProperty().addListener((v, o, n) -> {
 			undoManager.add("show transfers", networkView.optionShowTransferProperty(), o, n);
 			runUpdateNetworkDrawing();
+			if (n)
+				reportIfNoTransferEdges();
 		});
 
 		CoalescingUndo.track(undoManager, "width", networkView.optionOutlineWidthProperty(), UNDO_COALESCE_DELAY);
@@ -776,7 +779,7 @@ public class MainWindowPresenter {
 				try {
 					ImportNewick.apply(window, new BufferedReader(new StringReader(ClipboardUtils.getString())), true);
 				} catch (IOException ex) {
-					WindowNotifications.showWarning(controller.getCenterPane(), "Paste failed: " + ex.getMessage());
+					WindowNotifications.showError(controller.getCenterPane(), "Paste failed: " + ex.getMessage());
 				}
 			}
 		});
@@ -882,7 +885,8 @@ public class MainWindowPresenter {
 				s -> {
 					try {
 						ImportNewick.apply(window, new BufferedReader(new StringReader(s)), true);
-					} catch (IOException ignored) {
+					} catch (IOException ex) {
+						WindowNotifications.showError(controller.getCenterPane(), "Import failed: " + ex.getMessage());
 					}
 				});
 
@@ -986,6 +990,21 @@ public class MainWindowPresenter {
 			window.dirtyProperty().set(true);
 		});
 		algorithmsService.restart();
+	}
+
+	/**
+	 * says so when Use Transfer Edges is switched on and there is nothing for it to show: no in-edge of a reticulate
+	 * node is used by more than the required percentage of the trees. With two trees this is so from 50 percent on
+	 */
+	private void reportIfNoTransferEdges() {
+		if (!window.getDocument().getNetworks().isEmpty()) {
+			var network = window.getDocument().getNetworks().get(0);
+			var percentage = networkView.optionAcceptorPercentageProperty().get();
+			if (network.nodeStream().anyMatch(v -> v.getInDegree() >= 2) && NetworkViewService.computeTransferAcceptorEdges(network, percentage).isEmpty()) {
+				WindowNotifications.showWarning(controller.getCenterPane(), "No transfer edges to show: at no reticulate node do more than %s%% of the trees use the same incoming edge. Lower Acceptor Min Percent to show some; for two trees it has to be below 50."
+						.formatted(StringUtils.removeTrailingZerosAfterDot("%.1f", percentage)));
+			}
+		}
 	}
 
 	/**

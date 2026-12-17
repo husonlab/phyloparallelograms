@@ -36,11 +36,12 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
  * newick import
- * Daniel Huson, 8.2024
+ * Daniel Huson, 8.2024, 12.2026
  */
 public class ImportNewick {
 	/**
@@ -70,7 +71,7 @@ public class ImportNewick {
 				count += apply(window, new BufferedReader(new FileReader(file)), false);
 			} catch (IOException e) {
 				if (warnings++ == 0) {
-					WindowNotifications.showWarning(window.getController().getCenterAnchorPane(), "Failed to open file: " + file);
+					WindowNotifications.showError(window.getController().getCenterAnchorPane(), "Failed to open file %s: %s".formatted(file.getName(), e.getMessage()));
 				}
 			}
 		}
@@ -137,7 +138,7 @@ public class ImportNewick {
 	 *
 	 * @param r reader
 	 * @return set of new nodes
-	 * @throws IOException
+	 * @throws IOException if the text cannot be parsed, or if a taxon occurs more than once in a phylogeny
 	 */
 	public static List<PhyloTree> apply(BufferedReader r) throws IOException {
 		var phylogenies = new ArrayList<PhyloTree>();
@@ -160,6 +161,42 @@ public class ImportNewick {
 				}
 			}
 		}
+		checkTaxaOccurOnce(phylogenies);
 		return phylogenies;
+	}
+
+	/**
+	 * rejects phylogenies in which a taxon labels more than one leaf. The trees are related to each other by their
+	 * taxa, so such a tree cannot be placed in a network, and the network algorithm fails on it
+	 *
+	 * @param phylogenies trees or networks, in the order in which they were read; an entry may be null
+	 * @throws IOException names the first phylogeny for which this is so, and the taxon
+	 */
+	public static void checkTaxaOccurOnce(List<PhyloTree> phylogenies) throws IOException {
+		String message = null;
+		var others = 0;
+		var number = 0;
+		for (var phylogeny : phylogenies) {
+			number++;
+			if (phylogeny != null) {
+				var occurrences = new LinkedHashMap<String, Integer>();
+				for (var v : phylogeny.nodes()) {
+					if (v.isLeaf() && phylogeny.getLabel(v) != null) // the taxa are the labels of the leaves, as in Document.setTaxa
+						occurrences.merge(phylogeny.getLabel(v), 1, Integer::sum);
+				}
+				var repeated = occurrences.entrySet().stream().filter(entry -> entry.getValue() > 1).findFirst();
+				if (repeated.isPresent()) {
+					if (message == null) {
+						var isNetwork = phylogeny.nodeStream().anyMatch(v -> v.getInDegree() > 1);
+						var name = (phylogeny.getName() != null && !phylogeny.getName().isBlank() ? " ('%s')".formatted(phylogeny.getName()) : "");
+						message = "%s %d%s contains the taxon '%s' %d times. A taxon may occur only once in a %s"
+								.formatted(isNetwork ? "Network" : "Tree", number, name, repeated.get().getKey(), repeated.get().getValue(), isNetwork ? "network" : "tree");
+					} else
+						others++;
+				}
+			}
+		}
+		if (message != null)
+			throw new IOException(message + (others > 0 ? " (the same holds for %d more)".formatted(others) : "") + ". Nothing was imported");
 	}
 }

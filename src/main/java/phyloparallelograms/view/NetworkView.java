@@ -90,7 +90,7 @@ public class NetworkView extends Group {
 	@Option(description = "Show the outline around traced trees")
 	private final BooleanProperty optionShowOutline = new SimpleBooleanProperty(this, "optionShowOutline", false);
 
-	@Option(description = "Percentage of trees required to be a transfer-acceptor edge", min = 50, max = 100)
+	@Option(description = "An edge into a reticulate node is its transfer-acceptor edge if more than this percentage of the trees through the node use it", min = 0, max = 100)
 	private final DoubleProperty optionAcceptorPercentage = new SimpleDoubleProperty(this, "optionAcceptorPercentage", 75);
 
 	@Option(description = "Show reticulate edges as transfer edges", aliases = "use_transfer")

@@ -22,6 +22,7 @@
 
 package phyloparallelograms.window;
 
+import javafx.animation.PauseTransition;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -29,6 +30,7 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.util.Duration;
 import jloda.fx.control.ZoomableScrollPane;
 import jloda.fx.icons.MaterialIcons;
 import jloda.fx.util.BasicFX;
@@ -287,16 +289,7 @@ public class MainWindowController {
 	private MenuButton exportMenuButton;
 
 	@FXML
-	private Button zoomInVerticallyButton;
-
-	@FXML
-	private Button zoomOutVerticallyButton;
-
-	@FXML
-	private Button zoomInHorizontallyButton;
-
-	@FXML
-	private Button zoomOutHorizontallyButton;
+	private MenuButton zoomMenuButton;
 
 	@FXML
 	private AnchorPane innerAnchorPane;
@@ -434,10 +427,7 @@ public class MainWindowController {
 		MaterialIcons.setIcon(selectTableButton, MaterialIcons.select_all);
 		MaterialIcons.setIcon(selectTaxaButton, MaterialIcons.select_all);
 		MaterialIcons.setIcon(exportMenuButton, MaterialIcons.ios_share);
-		MaterialIcons.setIcon(zoomInVerticallyButton, MaterialIcons.unfold_more);
-		MaterialIcons.setIcon(zoomOutVerticallyButton, MaterialIcons.unfold_less);
-		MaterialIcons.setIcon(zoomInHorizontallyButton, MaterialIcons.unfold_more, "-fx-rotate: 90;", true);
-		MaterialIcons.setIcon(zoomOutHorizontallyButton, MaterialIcons.unfold_less, "-fx-rotate: 90;", true);
+		MaterialIcons.setIcon(zoomMenuButton, MaterialIcons.zoom_in);
 
 		MaterialIcons.setIcon(findButton, MaterialIcons.search);
 		MaterialIcons.setIcon(formatToggleButton, MaterialIcons.tune);
@@ -484,15 +474,7 @@ public class MainWindowController {
 		Tooltip.install(layoutColumn.getGraphic(), tip);
 		Tooltip.install(showColumn.getGraphic(), tip);
 
-		zoomInVerticallyButton.setOnAction(e -> zoomInVerticallyMenuItem.fire());
-		zoomInVerticallyButton.disableProperty().bind(zoomInVerticallyMenuItem.disableProperty());
-		zoomOutVerticallyButton.setOnAction(e -> zoomOutVerticallyMenuItem.fire());
-		zoomOutVerticallyButton.disableProperty().bind(zoomOutVerticallyMenuItem.disableProperty());
-
-		zoomInHorizontallyButton.setOnAction(e -> zoomInHorizontallyMenuItem.fire());
-		zoomInHorizontallyButton.disableProperty().bind(zoomInHorizontallyMenuItem.disableProperty());
-		zoomOutHorizontallyButton.setOnAction(e -> zoomOutHorizontallyMenuItem.fire());
-		zoomOutHorizontallyButton.disableProperty().bind(zoomOutHorizontallyMenuItem.disableProperty());
+		setupZoomMenuButton();
 
 
 		DraggableUtils.makeDraggableInAnchorPane(legendVBox);
@@ -999,5 +981,51 @@ public class MainWindowController {
 
 	public CheckMenuItem getFlipVerticallyMenuItem() {
 		return flipVerticallyCheckMenuItem;
+	}
+
+	/**
+	 * fills the zoom menu button: zoom to fit, and then the four items that expand or contract the drawing.
+	 * Those four do not close the menu, so that one of them can be pressed several times in a row: the menu then
+	 * closes a few seconds after the last press, or as soon as the mouse leaves it
+	 */
+	private void setupZoomMenuButton() {
+		var zoomToFitItem = new MenuItem("Zoom To Fit", MaterialIcons.graphic(MaterialIcons.fit_screen));
+		zoomToFitItem.setOnAction(e -> zoomToFitMenuItem.fire());
+		zoomToFitItem.disableProperty().bind(zoomToFitMenuItem.disableProperty());
+		zoomMenuButton.getItems().setAll(zoomToFitItem, new SeparatorMenuItem());
+
+		var pressed = new SimpleBooleanProperty(false);
+		var closeAfterAWhile = new PauseTransition(Duration.seconds(3));
+		closeAfterAWhile.setOnFinished(e -> zoomMenuButton.hide());
+		zoomMenuButton.showingProperty().addListener((v, o, n) -> {
+			if (!n) {
+				pressed.set(false);
+				closeAfterAWhile.stop();
+			}
+		});
+
+		record Zoom(String text, MaterialIcons icon, boolean rotate, MenuItem target) {
+		}
+		for (var zoom : List.of(new Zoom("Expand Vertically", MaterialIcons.unfold_more, false, zoomInVerticallyMenuItem),
+				new Zoom("Contract Vertically", MaterialIcons.unfold_less, false, zoomOutVerticallyMenuItem),
+				new Zoom("Expand Horizontally", MaterialIcons.unfold_more, true, zoomInHorizontallyMenuItem),
+				new Zoom("Contract Horizontally", MaterialIcons.unfold_less, true, zoomOutHorizontallyMenuItem))) {
+			var label = new Label(zoom.text(), MaterialIcons.graphic(zoom.icon(), zoom.rotate() ? "-fx-rotate: 90;" : ""));
+			var item = new CustomMenuItem(label, false);
+			item.disableProperty().bind(zoom.target().disableProperty());
+			item.setOnAction(e -> {
+				zoom.target().fire();
+				pressed.set(true);
+				closeAfterAWhile.playFromStart();
+				var scene = label.getScene();
+				if (scene != null && scene.getOnMouseExited() == null) {
+					scene.setOnMouseExited(x -> {
+						if (pressed.get())
+							zoomMenuButton.hide();
+					});
+				}
+			});
+			zoomMenuButton.getItems().add(item);
+		}
 	}
 }

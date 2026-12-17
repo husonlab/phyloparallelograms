@@ -99,11 +99,11 @@ public class BruteForceTreeTracer {
 		/**
 		 * all choices were tested and none gives the tree
 		 */
-		NotContained("not in network", "The network, which is computed from the trees ticked under Layout, does not contain this tree, so it is not drawn. To include it, tick Layout for it and press Run Layout."),
+		NotContained("not in scaffold", "The scaffold, which is the network computed from the trees ticked under Scaffold, does not contain this tree, so it is not drawn. To include it, tick Scaffold for it and compute the scaffold again."),
 		/**
 		 * the search ended at {@link #MAX_CHOICES}, or was canceled, before all choices were tested
 		 */
-		SearchStopped("not found", "The search for this tree in the network was stopped before all combinations of reticulate edges had been tried, so it is not drawn. To include it, tick Layout for it and press Run Layout.");
+		SearchStopped("not found", "The search for this tree in the scaffold was stopped before all combinations of reticulate edges had been tried, so it is not drawn. To include it, tick Scaffold for it and compute the scaffold again.");
 
 		private final String note;
 		private final String explanation;
@@ -147,14 +147,14 @@ public class BruteForceTreeTracer {
 			var buf = new StringBuilder();
 			if (!notContained.isEmpty()) {
 				var one = (notContained.size() == 1);
-				buf.append("Not drawn: %s. The network, which is computed from the trees ticked under Layout, does not contain %s. To include %s, tick Layout for %s and press Run Layout."
+				buf.append("Not drawn: %s. The scaffold, which is the network computed from the trees ticked under Scaffold, does not contain %s. To include %s, tick Scaffold for %s and compute the scaffold again."
 						.formatted(names(notContained), one ? "this tree" : "these trees", one ? "it" : "them", one ? "it" : "them"));
 			}
 			if (!searchStopped.isEmpty() && !canceled) {
 				var one = (searchStopped.size() == 1);
 				if (!buf.isEmpty())
 					buf.append(" ");
-				buf.append("Not drawn: %s. The search for %s in the network was stopped after %,d of %s combinations of reticulate edges. To include %s, tick Layout for %s and press Run Layout."
+				buf.append("Not drawn: %s. The search for %s in the scaffold was stopped after %,d of %s combinations of reticulate edges. To include %s, tick Scaffold for %s and compute the scaffold again."
 						.formatted(names(searchStopped), one ? "this tree" : "these trees", choicesTested, choices < 1e15 ? "%,.0f".formatted(choices) : "%.1e".formatted(choices), one ? "it" : "them", one ? "it" : "them"));
 			}
 			return buf.isEmpty() ? null : buf.toString();

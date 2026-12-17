@@ -91,33 +91,52 @@ The main window is split vertically into two panels:
 
 | Panel                           | Purpose                                                                                                                                             |
 |---------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Left - Tree table**           | Lists all loaded input trees. Two checkbox columns control which trees are used in the PhyloFusion layout and which are drawn in the parallelogram. |
+| **Left - Tree table**           | Lists all loaded input trees. Two checkbox columns control which trees are used to compute the scaffold network and which are drawn in the parallelogram. |
 | **Right - Visualization panel** | Displays the computed rooted network together with the phylogenetic parallelogram drawn over it.                                                    |
 
 A status bar at the bottom shows progress messages and a live memory-usage indicator.
+
+Messages appear at the bottom of the visualization panel and disappear after a while: information in blue, warnings
+in orange and errors in red. If a computation fails, an error message *Computation failed: ...* says so; the drawing
+then still shows the previous result.
 
 ### 3.1 Tree table (left panel)
 
 The table has three columns:
 
 - **Tree** - the name (and optional metadata) of each input tree.
-- **Layout** - checkbox: include this tree when running PhyloFusion layout.
+- **Scaffold** - checkbox: use this tree to compute the *scaffold*, the rooted network on which all trees are drawn.
 - **Show** - checkbox: include this tree in the parallelogram drawn on the network.
 
 Above the table:
 
 - **Select all** / **Select none** - toggle the selection state of all rows in the table.
-- **Run Layout** - run the PhyloFusion algorithm on the trees whose *Layout* box is checked.
+- **Scaffold** - compute the scaffold: run the PhyloFusion algorithm on the trees whose *Scaffold* box is checked.
 - **Show** - refresh the parallelogram to include exactly the trees whose *Show* box is checked.
+
+(Up to version 1.1.3, the *Scaffold* column was called *Layout* and the *Scaffold* button was called *Run Layout*.)
+
+A tree whose *Show* box is checked and whose *Scaffold* box is not was not used to compute the scaffold. The program
+then searches the scaffold for the tree, by trying combinations of reticulate edges, and draws the tree if it finds it.
+There are two ways in which this can end without the tree being drawn; in both, a message names the tree:
+
+- The scaffold does not contain the tree. This is common: a network computed from some trees need not contain
+  another one. The legend then lists the tree as *(not in scaffold)*.
+- The search was stopped, after 2,097,152 combinations, before all had been tried. This can happen when the scaffold
+  has more than 21 reticulations. The legend then lists the tree as *(not found)*.
+
+To have such a tree drawn, check its *Scaffold* box and compute the scaffold again.
 
 Below the table:
 
-- **Min branch confidence (%)** - a spinner (range 0-100, step 1; you can also type a value such as `50.5`). Input
-  branches with confidence values below this percentage are pruned from each input tree before PhyloFusion is run. Set
-  to `0` to disable filtering.
+- **Min confidence** - a spinner (range 0-100, step 1; you can also type a value such as `50.5`). Input
+  branches with confidence values below this percentage are contracted in each input tree before PhyloFusion is run.
+  Set to `0` to disable filtering.
 
-- **Min branch concordance (%)** - a spinner (range 0-100, step 1). Input branches supported by fewer than this
-  percentage of the input trees are pruned before PhyloFusion is run. Set to `0` to disable filtering.
+- **Min concordance** - a spinner (range 0-100, step 1). A branch of an input tree is contracted before PhyloFusion
+  is run, unless it is compatible with at least this percentage of the trees whose *Scaffold* box is checked. Set to
+  `0` to disable filtering. A tree that is only shown, and not used for the scaffold, is not changed by this setting.
+  (Up to version 1.1.3 this setting had no effect.)
 
 ### 3.2 Visualization panel (right panel)
 
@@ -129,9 +148,24 @@ trees whose *Show* box is checked. Its toolbar contains:
     - *Show Outline* - show the outline the underlying network.
     - *Spread* spinner - controls the spread of the trees drawn in the parallelogram.
     - *Curved Reticulate Edges* - draw reticulation edges as curves rather than rectangular segments.
-    - *Use Transfer Edges* - use horizontal-transfer-style edges in addition to standard reticulation edges.
-    - *Min Percent* spinner - minimum percentage of trees that must use an edge for it to qualify as a transfer acceptor
-    edge.
+    - *Use Transfer Edges* - draw reticulate nodes in transfer style: one of the edges that lead into a reticulate
+      node, the *transfer acceptor edge*, is drawn like a tree edge, and the others are drawn as straight transfer
+      edges with an arrowhead. This only changes how the network is drawn.
+    - *Min Percent* spinner (range 0-100, default 75) - an edge that leads into a reticulate node is the transfer
+      acceptor edge if more than this percentage of the trees that pass through the node use it. A reticulate node
+      at which no edge exceeds the percentage is drawn in the ordinary way.
+
+  From 50 percent on, at most one edge into a node can exceed the percentage. Below 50 percent several can; then
+  the edge that most trees use is taken, and if two edges are used by equally many trees, the edge of the tree that
+  was loaded first. With *Min Percent* set to 0, every reticulate node has an acceptor edge: the edge into it that
+  most trees use.
+
+  With two trees, each of the two edges into a reticulate node is used by one tree, which is 50 percent and so never
+  more than 50. For two trees *Min Percent* therefore has to be set below 50, for example to 0. The edges of the tree
+  that was loaded first are then the acceptor edges throughout, and the edges that only the other tree uses are drawn
+  as transfer edges. If *Use Transfer Edges* is switched on and no node has an acceptor edge at the current
+  percentage, a message says so. (Up to version 1.1.3 the smallest value that could be set was 50, so the option
+  could not show anything for two trees.)
 - **Color scheme** - drop-down menu of color schemes used to color the trees in the parallelogram.
 - **Zoom** - opens a menu for scaling the view:
     - *Zoom To Fit* - reset the view so that the drawing fits the panel.
@@ -140,6 +174,9 @@ trees whose *Show* box is checked. Its toolbar contains:
 
   The four expand and contract items do not close the menu, so that one can be pressed several times in a row. The
   menu then closes about three seconds after the last press, or as soon as the mouse leaves it.
+
+  The view can also be zoomed with the mouse wheel, or by scrolling on a touchpad, while the `Ctrl` or the `Shift`
+  key is held down.
 
 Further to the right in the same toolbar:
 
@@ -169,7 +206,7 @@ of the network view. The panel is an accordion with two sections; click a sectio
 - **Taxon Labels** - change the font, size, and color of the taxon labels drawn on the network.
 
 - **PhyloFusion Settings** - advanced options that control how the underlying network is computed. Changes take effect
-  the next time you run the layout (**Run Layout**, or **Layout > Run PhyloFusion Layout**, `Cmd+R`):
+  the next time the scaffold is computed (the **Scaffold** button, or **Layout > Compute Scaffold**, `Cmd+R`):
 
     - **Reticulations** - when several networks are equally good, which subnetwork to place below each reticulate node.
       *Normal* (the default) avoids *shortcut* reticulate edges (edges whose source is an ancestor of their target);
@@ -200,6 +237,10 @@ record a description of the dataset (for example, the paper it came from). The n
 - **Tree names** - a plain-text list of tree labels, importable via *File > Import > Tree Names...* (used to label
   trees that were loaded from a source that did not provide names).
 
+Each taxon may label only one leaf of a tree. If a tree contains the same taxon more than once, the data is rejected
+as a whole and nothing is imported; an error message names the tree and the taxon. This holds for a file that is
+opened or dropped onto the window and for trees that are pasted.
+
 (Note on advanced usage: The entries in a Newick or Nexus are expected to be trees. However, if the file contains
 exactly one item that is a rooted
 phylogenetic network that contains `TT` node and edge annotations, then this will be interpreted as a rooted network
@@ -223,15 +264,16 @@ that has embedded trees.)
 ## 5. A typical workflow
 
 1. **File > Open...** a file containing your rooted input trees.
-2. The trees appear in the table on the left. By default, the first are checked in both the *Run* and *Show* columns,
-   and are displayed together on the right.
-3. (Optional) Set a **Min branch confidence** value to prune low-support branches before running PhyloFusion.
+2. The trees appear in the table on the left. By default, the first two are checked in both the *Scaffold* and *Show*
+   columns, and are displayed together on the right.
+3. (Optional) Set a **Min confidence** value to contract low-support branches before running PhyloFusion.
 4. (Optional) Use **Select None** and then check only the trees you want to include in the analysis.
-5. Click **Run Layout** (or **Layout > Run PhyloFusion Layout**, `Cmd+R`).
+5. Click **Scaffold** (or **Layout > Compute Scaffold**, `Cmd+R`).
 6. The computed rooted network appears in the right-hand panel, with the parallelogram of all *Show*-checked trees drawn
    on top.
-7. Adjust which trees appear in the parallelogram using the *Show* checkboxes in the table, then click **Show** (or *
-   *Run > Show Selected Trees**).
+7. Adjust which trees appear in the parallelogram using the *Show* checkboxes in the table, then click **Show** (or
+   **Layout > Show Selected Trees**). A tree that is shown without being part of the scaffold is drawn only if the
+   scaffold contains it (see Section 3.1).
 8. Tune the visual appearance via the **Diagram** and **Settings** menus.
 9. Export the figure via **File > Export > Image...** or copy it to the clipboard from the *Export* menu in the
    visualization panel.
@@ -263,7 +305,8 @@ Image** (`Shift+Cmd+C`), **Paste** (`Cmd+V`), **Delete** (`Backspace`), **Clear*
 Use Find to search for trees in the input table and taxa in the network. The following special search terms can also be
 used:
 
-run:true, run:false, show:true, show:false and size:integer, where size is the number of taxa in the tree.
+run:true, run:false, show:true, show:false and size:integer, where run refers to the *Scaffold* box of a tree, show to
+its *Show* box, and size is the number of taxa in the tree.
 
 Additional edit menu items:
 
@@ -277,15 +320,15 @@ Additional edit menu items:
 
 | Item                         | Shortcut | Action                                                                                                                                                                                  |
 |------------------------------|----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Use All Trees                | -        | Check every (selected) tree's *Run* box.                                                                                                                                                |
-| Use None Trees               | -        | Uncheck every (selected) tree's *Run* box.                                                                                                                                              |
-| Run PhyloFusion Layout       | `Cmd+R`  | Run PhyloFusion layot on the selected input trees.                                                                                                                                      |
+| Use All Trees                | -        | Check every (selected) tree's *Scaffold* box.                                                                                                                                           |
+| Use None Trees               | -        | Uncheck every (selected) tree's *Scaffold* box.                                                                                                                                         |
+| Compute Scaffold             | `Cmd+R`  | Compute the scaffold: run PhyloFusion on the trees whose *Scaffold* box is checked. (Called *Run PhyloFusion Layout* up to version 1.1.3.)                                              |
 | Show All Trees               | -        | Check every (selected) tree's *Show* box.                                                                                                                                               |
 | Show None Trees              | -        | Uncheck every (selected)  tree's *Show* box.                                                                                                                                            |
 | Show Selected Trees          | -        | Redraw the parallelogram using only the trees with *Show* checked.                                                                                                                      |
-| Show Trees Exhaustive        | -        | Use an exhaustive (brute-force) algorithm to locate all trees in the network. The exhaustive algorithm is also used to embed trees that were not used to compute the underlying network |
-| Set Confidence Threshold...  | -        | Open a dialog to set the *Minimum branch confidence* value.                                                                                                                             |
-| Set Concordance Threshold... | -        | Open a dialog to set the *Minimum branch concordance* value. This is the minimum percentage of trees that an edge has to be compatible with to be included.                             |
+| Show Trees Exhaustive        | -        | Use an exhaustive (brute-force) algorithm to locate all trees in the network. The exhaustive algorithm is also used to embed trees that were not used to compute the scaffold; it tries at most 2,097,152 combinations of reticulate edges (see Section 3.1) |
+| Set Confidence Threshold...  | -        | Open a dialog to set the *Min confidence* value.                                                                                                                                        |
+| Set Concordance Threshold... | -        | Open a dialog to set the *Min concordance* value. This is the minimum percentage of the trees used for the scaffold that an edge has to be compatible with to be kept.                  |
 
 ### 6.4 View menu
 
@@ -304,10 +347,11 @@ Additional edit menu items:
 - **Show Outline** - render in outline mode.
 - **Show Trees Legend** - show or hide the floating color legend. The choice is remembered between sessions.
 - **Curved Reticulate Edges** - draw reticulation edges as curves.
-- **Use Transfer Edges** - Use and display transfer-style edges.
-- **Set Acceptor Min Percent...** - Minimum percent of trees that have to use a reticulate edge so that it
-  is declared the transfer acceptor edge - all other edges leading to the target of that edge are then intepreted as
-  transfer edges.
+- **Use Transfer Edges** - draw reticulate nodes in transfer style (see Section 3.2).
+- **Set Acceptor Min Percent...** - The percent of the trees passing through a reticulate node that has to be
+  exceeded by the trees using an edge into it, so that the edge is declared the transfer acceptor edge - all other
+  edges leading to the target of that edge are then drawn as transfer edges. Two trees need a value below 50 (see
+  Section 3.2).
   (since 1.0.3)
 
 ### 6.5 Window menu
@@ -331,14 +375,15 @@ minimizes the hybridization number h(N).
 
 The *phylogenetic parallelogram* is the central visualization in PhyloParallelgrams.
 A given set of rooted input trees are drawn in parallel in the same coordinate frame,
-guided by an underlying rooted network *N* (computed by PhyloFusion).
+guided by an underlying rooted network *N* (computed by PhyloFusion), the *scaffold*.
 
 The construction proceeds in three steps:
 
 1. **Initial embeddings.** For each input tree *T* of the PhyloFusion algorithm, the algorithm reports which nodes and
    reticulate edges in the network correspond to the tree.
 2. **Additional embeddings.** For each additional tree *T* to be displayed, a brute-force algorithm is used to determine
-   if and how *T* in contained in *N*.
+   if and how *T* in contained in *N*. It tries at most 2,097,152 combinations of reticulate edges. A tree that *N*
+   does not contain, or that has not been found when the search stops, is not drawn, and a message says so.
 3. **Co-display.** The embeddings of all *Show*-checked trees are drawn together on top of *N*, each in its own color
    from the active color scheme. Where two or more trees agree on an edge, the embeddings are parallel; where they
    disagree, they fan out and the divergence becomes visually obvious.

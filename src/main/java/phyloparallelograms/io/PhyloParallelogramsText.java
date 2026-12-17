@@ -256,6 +256,10 @@ public class PhyloParallelogramsText {
 			}
 		}
 
+		// a document saved by a version before 1.1.4 can contain such a tree
+		ImportNewick.checkTaxaOccurOnce(treeRecords.stream().map(TreeRecord::getTree).toList());
+		ImportNewick.checkTaxaOccurOnce(new ArrayList<>(networks.values()));
+
 		if (!treeRecords.isEmpty())
 			document.addTreesAndNetworks(treeRecords, networks.values());
 		else if (!networks.isEmpty())

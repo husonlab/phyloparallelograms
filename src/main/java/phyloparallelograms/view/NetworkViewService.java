@@ -35,7 +35,9 @@ import splitstree6.layout.tree.LabeledEdgeShape;
 import splitstree6.layout.tree.LabeledNodeShape;
 import splitstree6.layout.tree.TreeDiagramType;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static phyloparallelograms.trace.TreeTrace.getTT;
@@ -56,10 +58,8 @@ public class NetworkViewService extends AService<ComputeTreeLayout.Result> {
 
 			network.clearTransferAcceptorEdges();
 			if (transferAcceptorPercentage < 100.0) {
-				network.nodeStream().filter(v -> v.getInDegree() >= 2).forEach(v -> {
-					var threshold = (transferAcceptorPercentage / 100.0) * v.inEdgesStream(true).mapToInt(e -> getTT(e).cardinality()).sum();
-					v.inEdgesStream(true).filter(e -> getTT(e).cardinality() > threshold).findAny().ifPresent(e -> network.setTransferAcceptor(e, true));
-				});
+				for (var e : computeTransferAcceptorEdges(network, transferAcceptorPercentage))
+					network.setTransferAcceptor(e, true);
 			}
 
 			var taxonLabelMap = new HashMap<Integer, StringProperty>();
@@ -74,6 +74,44 @@ public class NetworkViewService extends AService<ComputeTreeLayout.Result> {
 					nodeLabeledNodeShapeMap, edgeLabeledEdgeShapeHashMap, true, reticulateEdgesAreSpecial, useReticulateEdgeMultiplicities);
 		});
 		restart();
+	}
+
+	/**
+	 * determines the transfer-acceptor edges. At a reticulate node, an in-edge that more than the given percentage of
+	 * the trees passing through the node use is the acceptor, and the other in-edges are then drawn as transfer edges.
+	 * From 50 percent on, at most one in-edge can qualify. Below 50 percent several can: then the one used by most
+	 * trees is taken and, if they tie, the one used by the tree with the smallest id. So for two trees, where each
+	 * in-edge is used by one tree, the acceptor edges are the edges of the first tree throughout
+	 *
+	 * @param network    the network, with the trees traced on it
+	 * @param percentage the percentage of the trees that has to be exceeded, 0 to 100
+	 * @return the acceptor edges, at most one for each reticulate node
+	 */
+	public static List<Edge> computeTransferAcceptorEdges(PhyloTree network, double percentage) {
+		var acceptors = new ArrayList<Edge>();
+		for (var v : network.nodes()) {
+			if (v.getInDegree() >= 2) {
+				var total = 0;
+				for (var e : v.inEdges())
+					total += numberOfTrees(e);
+				var threshold = (percentage / 100.0) * total; // computed and compared as it always was, so that nothing changes from 50 percent on
+				Edge acceptor = null;
+				for (var e : v.inEdges()) {
+					if (numberOfTrees(e) > threshold
+						&& (acceptor == null || numberOfTrees(e) > numberOfTrees(acceptor)
+							|| (numberOfTrees(e) == numberOfTrees(acceptor) && getTT(e).nextSetBit(0) < getTT(acceptor).nextSetBit(0))))
+						acceptor = e;
+				}
+				if (acceptor != null)
+					acceptors.add(acceptor);
+			}
+		}
+		return acceptors;
+	}
+
+	private static int numberOfTrees(Edge e) {
+		var trees = getTT(e);
+		return trees == null ? 0 : trees.cardinality();
 	}
 
 	public Map<Node, LabeledNodeShape> getNodeLabeledNodeShapeMap() {
