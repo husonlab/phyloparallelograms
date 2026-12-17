@@ -62,3 +62,5 @@ buildNumber.properties
 
 # the local documentation for the coding agent, kept out of this public repository (as CLAUDE.md is)
 ai/
+
+/explore/
